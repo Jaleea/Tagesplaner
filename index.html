@@ -1,0 +1,62 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="theme-color" content="#0b3d91">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icon-192.png">
+<link rel="apple-touch-icon" href="icon-192.png">
+<title>Tagesplaner</title>
+<link rel="stylesheet" href="css/app.css">
+<link rel="stylesheet" href="css/oepnv.css">
+</head>
+<body>
+<header class="kopf">
+  <div>
+    <h1>Tagesplaner</h1>
+    <p id="datum"></p>
+  </div>
+  <nav class="nav">
+    <a href="#" data-sicht="feed">Feed</a>
+    <a href="#module" data-sicht="module">Module</a>
+  </nav>
+</header>
+
+<!-- Startseite: Feed -->
+<section id="sicht-feed">
+  <div id="feed" aria-live="polite"></div>
+  <p id="leer" class="leer" hidden>Dein Feed ist noch leer. Füge mit „Element hinzufügen“ ein erstes Element hinzu.</p>
+  <button id="hinzufuegen" class="hinzufuegen" type="button">+ Element hinzufügen</button>
+</section>
+
+<!-- Übersicht aller Module -->
+<section id="sicht-module" hidden>
+  <h2>Module</h2>
+  <ul id="modulseite" class="modulliste"></ul>
+</section>
+
+<!-- Vollansicht eines Moduls -->
+<section id="sicht-modul" hidden>
+  <a href="#module" class="zurueck">← Module</a>
+  <h2 id="modul-titel"></h2>
+  <div id="modul-inhalt"></div>
+</section>
+
+<dialog id="auswahl">
+  <form method="dialog">
+    <h2 id="auswahl-titel"></h2>
+    <p id="auswahl-hinweis"></p>
+    <ul id="auswahl-liste" class="modulliste"></ul>
+    <div class="dialog-knoepfe">
+      <button id="auswahl-zurueck" type="button">← Zurück</button>
+      <button value="abbrechen">Abbrechen</button>
+    </div>
+  </form>
+</dialog>
+
+<!-- Kern zuerst, danach die Module. Ein neues Modul = eine weitere Zeile hier (und in sw.js). -->
+<script src="js/app.js"></script>
+<script src="js/module/oepnv.js"></script>
+</body>
+</html>

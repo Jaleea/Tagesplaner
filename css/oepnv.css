@@ -1,0 +1,25 @@
+/* Modul ÖPNV-Störungen – alle Regeln unter .m-oepnv, damit nichts in andere Module wirkt */
+.m-oepnv h3 { font-size: 1rem; margin: .3rem 0; }
+.m-oepnv h4 { font-size: 1rem; margin: 0 0 .3rem; }
+.m-oepnv .row { display: flex; flex-wrap: wrap; gap: .5rem; margin-bottom: .5rem; }
+.m-oepnv .row input:nth-child(1) { flex: 0 0 5rem; }
+.m-oepnv .row input:nth-child(2), .m-oepnv .row input:nth-child(3) { flex: 1 1 10rem; }
+.m-oepnv .aktionen { display: flex; gap: .5rem; margin: .8rem 0 1rem; }
+.m-oepnv section { border: 1px solid #8886; border-radius: .5rem; padding: .6rem .9rem; margin-bottom: 1rem; }
+.m-oepnv ul { margin: .3rem 0 0; padding-left: 1.2rem; }
+.m-oepnv details.roh { margin-top: .6rem; font-size: .85rem; }
+.m-oepnv pre { overflow-x: auto; font-size: .75rem; background: #8882; padding: .5rem; border-radius: .3rem; }
+.m-oepnv details.detail { border: 1px solid #8886; border-radius: .5rem; padding: .4rem .9rem; margin: 1rem 0 .3rem; }
+.m-oepnv details.detail summary { cursor: pointer; font-weight: 600; padding: .3rem 0; }
+.m-oepnv details.detail[open] summary { margin-bottom: .6rem; }
+.m-oepnv ul.liste { list-style: none; padding: 0; margin: .3rem 0 1rem; }
+.m-oepnv ul.liste li { display: flex; gap: .3rem; margin-bottom: .3rem; }
+.m-oepnv ul.liste button.laden { flex: 1; text-align: left; }
+.m-oepnv .speicherzeile { display: flex; flex-wrap: wrap; gap: .5rem; margin-bottom: .5rem; }
+.m-oepnv .speicherzeile input { flex: 1 1 12rem; }
+.m-oepnv ul.liste button.im-feed { background: #1a8a3a22; }
+/* Kompakte Feed-Karte: Abschnitte ohne Rahmen */
+.m-oepnv.kompakt h3 { margin-top: 0; }
+.m-oepnv.kompakt section { border: none; padding: 0; margin: .5rem 0 0; }
+.m-oepnv.kompakt .lade { opacity: .7; margin: 0; }
+.m-oepnv .ok { color: #1a8a3a; } .m-oepnv .late { color: #c77700; } .m-oepnv .out { color: #c62828; }

@@ -1,0 +1,44 @@
+/* Grundlayout der Startseite (Feed). Modulspezifisches CSS liegt in eigenen Dateien. */
+:root { color-scheme: light dark; --rand: #8886; --akzent: #0b3d91; }
+body { font-family: system-ui, sans-serif; max-width: 44rem; margin: 0 auto; padding: 1rem; }
+input, button { font: inherit; padding: .5rem; }
+button { cursor: pointer; }
+
+.kopf { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: flex-end; gap: .5rem; margin-bottom: 1rem; }
+.kopf h1 { margin: 0; }
+.kopf p { margin: .2rem 0 0; opacity: .7; }
+.nav { display: flex; gap: .3rem; }
+.nav a { padding: .4rem .9rem; border: 1px solid var(--rand); border-radius: 2rem; text-decoration: none; color: inherit; }
+.nav a[aria-current="page"] { background: var(--akzent); border-color: var(--akzent); color: #fff; }
+
+.zurueck { display: inline-block; margin-bottom: .3rem; color: inherit; opacity: .8; }
+#sicht-modul > h2, #sicht-module > h2 { margin-top: .2rem; }
+.modulliste button:disabled { cursor: default; opacity: .55; }
+.dialog-knoepfe { display: flex; justify-content: space-between; gap: .5rem; }
+.dialog-knoepfe button:last-child { margin-left: auto; }
+
+.leer { opacity: .7; text-align: center; padding: 2rem 1rem; border: 2px dashed var(--rand); border-radius: .6rem; }
+
+/* Eine Karte = ein Modul im Feed */
+.karte { border: 1px solid var(--rand); border-radius: .6rem; margin-bottom: 1rem; overflow: hidden; }
+.karte-kopf { display: flex; align-items: center; gap: .5rem; padding: .4rem .5rem .4rem .9rem; background: #8881; border-bottom: 1px solid var(--rand); }
+.karte-kopf h2 { flex: 1; font-size: 1.1rem; margin: 0; }
+.karte-kopf .untertitel { font-weight: normal; opacity: .7; }
+.karte-tools { display: flex; gap: .2rem; }
+.karte-tools button { padding: .25rem .5rem; background: none; border: 1px solid transparent; border-radius: .3rem; }
+.karte-tools button:hover { border-color: var(--rand); }
+.karte:first-child .hoch, .karte:last-child .runter { visibility: hidden; }
+.karte-inhalt { padding: .6rem .9rem; }
+.fehler { color: #c62828; }
+
+.hinzufuegen { display: block; width: 100%; padding: .8rem; border: 2px dashed var(--rand); border-radius: .6rem; background: none; font-weight: 600; }
+.hinzufuegen:hover { border-color: var(--akzent); }
+
+dialog { border: 1px solid var(--rand); border-radius: .6rem; width: min(30rem, 90vw); }
+dialog::backdrop { background: #0006; }
+dialog h2 { margin-top: 0; }
+.modulliste { list-style: none; padding: 0; margin: 0 0 1rem; }
+.modulliste li { margin-bottom: .5rem; }
+.modulliste button { display: flex; gap: .8rem; align-items: center; width: 100%; text-align: left; }
+.modulliste .symbol { font-size: 1.6rem; }
+.modulliste small { display: block; opacity: .7; }

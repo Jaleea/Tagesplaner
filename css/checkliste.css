@@ -1,27 +1,28 @@
-/* Modul Wiederkehrende Aufgaben – alle Regeln unter .m-aufgaben */
-.m-aufgaben h3 { font-size: 1rem; margin: 1rem 0 .3rem; }
-.m-aufgaben .neu, .m-aufgaben li.bearbeiten form { display: flex; flex-wrap: wrap; gap: .5rem; align-items: center; }
-.m-aufgaben .neu .titel-eingabe, .m-aufgaben li.bearbeiten form > input { flex: 1 1 12rem; }
-.m-aufgaben .intervall-feld { display: flex; align-items: center; gap: .3rem; white-space: nowrap; }
-.m-aufgaben .intervall-feld input { width: 4.5rem; }
-.m-aufgaben .status { min-height: 1.2em; margin: .4rem 0 0; opacity: .8; }
+/* Gemeinsame Styles für Listen-Module mit Checkboxen (Wiederkehrende Aufgaben, Einmalige To-dos).
+   Ein Modul nutzt sie, indem sein Wurzelelement die Klasse "checkliste" trägt (in der Feed-Karte zusätzlich "kompakt"). */
+.checkliste h3 { font-size: 1rem; margin: 1rem 0 .3rem; }
+.checkliste .neu, .checkliste li.bearbeiten form { display: flex; flex-wrap: wrap; gap: .5rem; align-items: center; }
+.checkliste .neu .titel-eingabe, .checkliste li.bearbeiten form > input { flex: 1 1 12rem; }
+.checkliste .intervall-feld { display: flex; align-items: center; gap: .3rem; white-space: nowrap; }
+.checkliste .intervall-feld input { width: 4.5rem; }
+.checkliste .status { min-height: 1.2em; margin: .4rem 0 0; opacity: .8; }
 
-.m-aufgaben ul.liste { list-style: none; padding: 0; margin: 0; }
-.m-aufgaben ul.liste li { display: flex; flex-wrap: wrap; align-items: center; gap: .2rem .6rem; padding: .35rem 0;
+.checkliste ul.liste { list-style: none; padding: 0; margin: 0; }
+.checkliste ul.liste li { display: flex; flex-wrap: wrap; align-items: center; gap: .2rem .6rem; padding: .35rem 0;
   border-bottom: 1px solid #8883; transition: opacity .35s; }
-.m-aufgaben ul.liste li.verschwindet { opacity: .3; }
-.m-aufgaben ul.liste li.leer-zeile { opacity: .7; border: none; }
-.m-aufgaben .check { display: flex; align-items: center; gap: .6rem; flex: 1 1 10rem; min-width: 0; cursor: pointer; }
-.m-aufgaben .check input { width: 1.25rem; height: 1.25rem; margin: 0; flex: none; cursor: pointer; }
-.m-aufgaben ul.erledigt .titel { text-decoration: line-through; opacity: .65; }
-.m-aufgaben .info { font-size: .85rem; opacity: .7; }
-.m-aufgaben .werkzeuge { display: flex; gap: .2rem; margin-left: auto; }
-.m-aufgaben .werkzeuge button { padding: .2rem .5rem; }
+.checkliste ul.liste li.verschwindet { opacity: .3; }
+.checkliste ul.liste li.leer-zeile { opacity: .7; border: none; }
+.checkliste .check { display: flex; align-items: center; gap: .6rem; flex: 1 1 10rem; min-width: 0; cursor: pointer; }
+.checkliste .check input { width: 1.25rem; height: 1.25rem; margin: 0; flex: none; cursor: pointer; }
+.checkliste ul.erledigt .titel { text-decoration: line-through; opacity: .65; }
+.checkliste .info { font-size: .85rem; opacity: .7; }
+.checkliste .werkzeuge { display: flex; gap: .2rem; margin-left: auto; }
+.checkliste .werkzeuge button { padding: .2rem .5rem; }
 
-/* Feed-Karte: höchstens 3 Aufgaben sichtbar, der Rest scrollt */
-.m-aufgaben.kompakt { --zeile: 2.5rem; }
-.m-aufgaben.kompakt p { margin: 0; }
-.m-aufgaben.kompakt ul.liste { max-height: calc(3 * var(--zeile)); overflow-y: auto; overscroll-behavior: contain; }
-.m-aufgaben.kompakt ul.liste li { box-sizing: border-box; height: var(--zeile); padding: 0; flex-wrap: nowrap; }
-.m-aufgaben.kompakt .titel { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.m-aufgaben .ok { color: #1a8a3a; }
+/* Feed-Karte: höchstens 3 Einträge sichtbar, der Rest scrollt */
+.checkliste.kompakt { --zeile: 2.5rem; }
+.checkliste.kompakt p { margin: 0; }
+.checkliste.kompakt ul.liste { max-height: calc(3 * var(--zeile)); overflow-y: auto; overscroll-behavior: contain; }
+.checkliste.kompakt ul.liste li { box-sizing: border-box; height: var(--zeile); padding: 0; flex-wrap: nowrap; }
+.checkliste.kompakt .titel { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.checkliste .ok { color: #1a8a3a; }

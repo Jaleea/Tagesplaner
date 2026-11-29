@@ -47,6 +47,7 @@ Jedes Gerät und jeder Browser hat einen eigenen Stand. Browserdaten löschen se
 | `tagesplaner_feed` | Karten im Feed: `[{ id, modul, einstellungen }]` in Anzeigereihenfolge        |
 | `oepnv_strecken`   | ÖPNV-Modul: `{ strecken: [{ name, abschnitte: [[linie, von, nach], …] }], favorit }` |
 | `aufgaben`         | Wiederkehrende Aufgaben: `{ aufgaben: [{ id, titel, intervall, angelegtAm, erledigtAm }] }` (Datum als `JJJJ-MM-TT`) |
+| `todos`            | Einmalige To-dos: `{ todos: [{ id, titel, angelegtAm, erledigtAm }] }` (Zeitstempel als ISO-Text) |
 
 ## Aufbau
 
@@ -57,10 +58,11 @@ sw.js                  Service Worker: Offline-Cache der App-Dateien
 icon-192.png, icon-512.png
 css/app.css            Layout von Feed, Karten, Navigation und Dialog
 css/oepnv.css          Styles des ÖPNV-Moduls (alles unter .m-oepnv)
-css/aufgaben.css       Styles des Moduls Wiederkehrende Aufgaben (alles unter .m-aufgaben)
+css/checkliste.css     gemeinsame Styles der Listen-Module (Klasse .checkliste)
 js/app.js              Kern: Modul-Registry, Feed, Auswahldialog, Navigation, Ziehen
 js/module/oepnv.js     Modul ÖPNV-Störungen
 js/module/aufgaben.js  Modul Wiederkehrende Aufgaben
+js/module/todos.js     Modul Einmalige To-dos
 tests/                 Browser-Tests (siehe „Tests“), werden für den Betrieb nicht gebraucht
 ```
 
@@ -81,7 +83,7 @@ veralteten Meldungen erscheinen.
    damit sie nicht in andere Module wirken.
 3. In `index.html` die Zeilen `<script src="js/module/<name>.js">` (nach `js/app.js`) und ggf.
    `<link rel="stylesheet" href="css/<name>.css">` ergänzen.
-4. In `sw.js` die neuen Dateien in `DATEIEN` eintragen und `CACHE` hochzählen (z. B. `tagesplaner-v4` → `v5`),
+4. In `sw.js` die neuen Dateien in `DATEIEN` eintragen und `CACHE` hochzählen (z. B. `tagesplaner-v5` → `v6`),
    sonst sehen installierte Apps die Änderung erst verzögert.
 
 ### Schnittstelle
@@ -176,6 +178,22 @@ To-dos, die nach einer festen Zahl von Tagen wieder offen sind, z. B. „Bad put
   Im Kartenkopf steht die Anzahl offener Aufgaben.
 - Die Anzeige aktualisiert sich bei jeder Änderung, beim Zurückkehren in die App und um Mitternacht.
 
+### Einmalige To-dos (`todos`)
+
+To-dos ohne Wiederholung, z. B. „Steuererklärung abgeben“. Gleiches Prinzip wie die wiederkehrenden Aufgaben,
+nur bleibt ein abgehaktes To-do erledigt.
+
+- **Modulansicht:** To-dos anlegen, bearbeiten (✎), löschen (🗑) und abhaken.
+  - „Offen“: älteste zuerst, mit Anlagedatum.
+  - „Zuletzt erledigt“: nur die **letzten 5** erledigten, neueste zuerst, mit Datum. ↺ oder Haken entfernen macht
+    ein To-do wieder offen.
+  - Damit die Liste nicht wächst, werden beim Abhaken ältere erledigte To-dos über diese 5 hinaus **gelöscht**.
+    Die Grenze steht als `ERLEDIGTE_MAX` oben in `js/module/todos.js`.
+- **Feed-Karte:** nur die offenen To-dos zum Abhaken; höchstens 3 gleichzeitig sichtbar, der Rest scrollt.
+  Im Kartenkopf steht die Anzahl offener To-dos.
+
+Beide Listen-Module teilen sich die Styles in `css/checkliste.css`.
+
 ## Tests
 
 Browser-Tests ohne zusätzliche Installation; nötig sind nur Python 3 und Edge oder Chrome. Im Projektordner:
@@ -199,6 +217,7 @@ localStorage, Rückfragen (`confirm`) werden automatisch bestätigt.
 | `feed`     | leerer Start, Navigation, Auswahldialog, Modulübersicht, unbekannte Module              |
 | `ziehen`   | Reihenfolge per Ziehgriff und Pfeiltasten, Speichern der Reihenfolge                    |
 | `aufgaben` | Intervalllogik, Feed-Karte (3 sichtbar), Anlegen, Bearbeiten, Zurücksetzen, Löschen     |
+| `todos`    | Feed-Karte (3 sichtbar), nur 5 erledigte, Zurücksetzen, Anlegen, Bearbeiten, Löschen   |
 | `oepnv`    | echte BVG-Abfragen, kompakte Feed-Karte, „+ Feed“ / „✓ Feed“ (braucht Internet)         |
 
 **Neues Szenario:** Datei `tests/szenarien/<name>.js` anlegen; sie wird automatisch gefunden.
@@ -220,4 +239,4 @@ JavaScript-Fehler der Seite zählen automatisch als Fehlschlag.
 
 - Keine Synchronisierung zwischen Geräten (siehe „Daten“).
 - Die ÖPNV-Erkennung ist eine Heuristik. Sie hängt von der Qualität der API-Daten ab und erkennt nicht jede Störung.
-- Einmalige (nicht wiederkehrende) Aufgaben gibt es noch nicht.
+- Erledigte einmalige To-dos werden nur bis zur Anzahl 5 aufbewahrt; ältere sind endgültig gelöscht.

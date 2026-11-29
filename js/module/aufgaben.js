@@ -96,7 +96,7 @@
   // ================= Kompakte Karte im Feed: nur offene Aufgaben =================
 
   function feedKarte(container, ctx) {
-    const root = el("div", undefined, "m-aufgaben kompakt");
+    const root = el("div", undefined, "m-aufgaben checkliste kompakt");
     container.append(root);
 
     function zeichne() {
@@ -125,7 +125,7 @@
   // ================= Vollansicht unter „Module“ =================
 
   function ansicht(container) {
-    const root = el("div", undefined, "m-aufgaben");
+    const root = el("div", undefined, "m-aufgaben checkliste");
     root.innerHTML = `
       <form class="neu">
         <input class="titel-eingabe" placeholder="Neue Aufgabe, z. B. Bad putzen" maxlength="120" required>

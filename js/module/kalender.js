@@ -62,6 +62,10 @@
       let daten;
       try { daten = await antwort.json(); }
       catch { throw new Error("Antwort des Skripts ist unlesbar. Ist die Bereitstellung eine „Web-App“?"); }
+      if (daten.fehler === "Falscher Schlüssel") {
+        throw new Error("Skript meldet: Falscher Schlüssel. Dieses Gerät nutzt einen anderen Schlüssel als das Skript – "
+          + "übernimm die Verbindungsadresse vom bereits verbundenen Gerät (Modul Kalender → Einrichtung).");
+      }
       if (daten.fehler) throw new Error("Skript meldet: " + daten.fehler);
       if (!Array.isArray(daten.termine)) throw new Error("Antwort des Skripts enthält keine Termine.");
       const aktuell = lade();
@@ -204,11 +208,21 @@
               Google warnt, die App sei nicht überprüft: „Erweitert“ → „… öffnen“ – es ist dein eigenes Skript.</li>
           <li>Die angezeigte Web-App-URL (endet auf <code>/exec</code>) hier einfügen:</li>
         </ol>
+        <p class="hinweis"><b>Weiteres Gerät?</b> Dann die Schritte 1–3 überspringen und hier die
+          <i>Verbindungsadresse</i> vom bereits verbundenen Gerät einfügen (dort unten „Verbindungsadresse kopieren“).
+          Das Skript in Google bleibt unverändert.</p>
         <form class="verbinden">
           <input class="url" type="url" placeholder="https://script.google.com/macros/s/…/exec" required>
           <button type="submit">Speichern und testen</button>
         </form>
         <p class="status-einrichtung"></p>
+        <p class="diagnose hinweis" hidden></p>
+        <div class="geraet">
+          <strong>Weiteres Gerät verbinden</strong>
+          <p class="hinweis">Kopiert Adresse und Schlüssel dieses Geräts. Auf dem anderen Gerät oben einfügen.</p>
+          <button class="geraet-kopieren" type="button">Verbindungsadresse kopieren</button>
+          <p class="status-geraet hinweis"></p>
+        </div>
         <div class="skript-kopf">
           <strong>Skript für Code.gs</strong>
           <button class="kopieren" type="button">Skript kopieren</button>
@@ -235,6 +249,39 @@
       $(".skript").value = appsScript(schluessel());
       if (s.url && document.activeElement !== $(".url")) $(".url").value = s.url;
       $(".trennen").hidden = !s.url;
+      $(".geraet").hidden = !s.url;
+      zeigeDiagnose();
+    }
+
+    // Bei einem Fehler: Link, der das Skript direkt im Browser öffnet, und was die Antwort bedeutet
+    function zeigeDiagnose() {
+      const d = $(".diagnose"), s = lade();
+      d.hidden = !(fehler && s.url);
+      if (d.hidden) return;
+      const link = el("a", "Skript-Adresse direkt im Browser öffnen");
+      link.href = s.url + "?" + new URLSearchParams({ key: s.schluessel, tage: 1 });
+      link.target = "_blank";
+      link.rel = "noopener";
+      d.replaceChildren("Zur Prüfung: ", link, ". Was erscheint dort?", el("br"),
+        "• Text mit „termine“: Das Skript funktioniert; die App wird im Browser blockiert (z. B. durch einen Werbe- oder Tracking-Blocker).", el("br"),
+        "• „Falscher Schlüssel“: Dieses Gerät hat einen anderen Schlüssel als das Skript – Verbindungsadresse vom verbundenen Gerät übernehmen.", el("br"),
+        "• Google-Anmeldung oder Fehlerseite: Die Bereitstellung stimmt nicht (Zugriff „Jeder“, neue Version bereitgestellt?).");
+    }
+
+    // Adresse aus dem Eingabefeld lesen: Schlüssel aus ?key= übernehmen, kontogebundenes /u/0/ entfernen
+    function liesAdresse(text) {
+      let u;
+      try { u = new URL(text.trim()); } catch { return { fehler: "Das ist keine gültige Adresse." }; }
+      const key = u.searchParams.get("key");
+      u.search = "";
+      u.hash = "";
+      u.pathname = u.pathname.replace(/\/u\/\d+\//, "/");
+      if (/\/dev$/.test(u.pathname)) {
+        return { fehler: "Das ist die Test-Adresse (endet auf /dev), die nur im angemeldeten Editor funktioniert. Bitte die Web-App-URL der Bereitstellung nehmen (endet auf /exec)." };
+      }
+      const url = u.toString();
+      if (!URL_MUSTER.test(url)) return { fehler: "Die Adresse muss mit https://script.google.com/ beginnen und auf /exec enden." };
+      return { url, key: key && /^[0-9a-f]{16,}$/i.test(key) ? key : null };
     }
 
     function zeichne() {
@@ -282,16 +329,32 @@
 
     $(".verbinden").onsubmit = async (e) => {
       e.preventDefault();
-      const url = $(".url").value.trim();
       const st = $(".status-einrichtung");
-      if (!URL_MUSTER.test(url)) { st.textContent = "Die Adresse muss mit https://script.google.com/ beginnen und auf /exec enden."; return; }
+      const adresse = liesAdresse($(".url").value);
+      if (adresse.fehler) { st.textContent = adresse.fehler; return; }
       const s = lade();
-      s.url = url; s.schluessel = schluessel(); delete s.cache;
+      const uebernommen = adresse.key && adresse.key !== schluessel();
+      s.url = adresse.url;
+      s.schluessel = adresse.key || schluessel();
+      delete s.cache;
       speichere(s);
-      st.textContent = "Teste Verbindung …";
+      $(".url").value = adresse.url;
+      const vorspann = uebernommen ? "Schlüssel vom anderen Gerät übernommen. " : "";
+      st.textContent = vorspann + "Teste Verbindung …";
       const ok = await laden();
-      st.textContent = ok ? "Verbunden – " + lade().cache.termine.length + " Termine in den nächsten " + TAGE_VORAUS + " Tagen." : "Verbindung fehlgeschlagen: " + fehler;
+      st.textContent = vorspann + (ok ? "Verbunden – " + lade().cache.termine.length + " Termine in den nächsten " + TAGE_VORAUS + " Tagen." : "Verbindung fehlgeschlagen: " + fehler);
       if (ok) $(".einrichtung").open = false;
+    };
+
+    $(".geraet-kopieren").onclick = async () => {
+      const s = lade();
+      const text = s.url + "?key=" + s.schluessel;
+      try {
+        await navigator.clipboard.writeText(text);
+        $(".status-geraet").textContent = "Kopiert ✓ – auf dem anderen Gerät in das Adressfeld oben einfügen. Nicht weitergeben.";
+      } catch {
+        $(".status-geraet").textContent = "Kopieren nicht möglich. Adresse zum Abschreiben: " + text;
+      }
     };
 
     $(".kopieren").onclick = async () => {

@@ -86,7 +86,7 @@ veralteten Meldungen erscheinen.
    damit sie nicht in andere Module wirken.
 3. In `index.html` die Zeilen `<script src="js/module/<name>.js">` (nach `js/app.js`) und ggf.
    `<link rel="stylesheet" href="css/<name>.css">` ergänzen.
-4. In `sw.js` die neuen Dateien in `DATEIEN` eintragen und `CACHE` hochzählen (z. B. `tagesplaner-v6` → `v7`),
+4. In `sw.js` die neuen Dateien in `DATEIEN` eintragen und `CACHE` hochzählen (z. B. `tagesplaner-v7` → `v8`),
    sonst sehen installierte Apps die Änderung erst verzögert.
 
 ### Schnittstelle
@@ -226,6 +226,16 @@ Termine im Zeitraum zurück. Die App fragt es über eine Web-App-Adresse mit ein
 - Modulansicht: heute bis in 6 Tagen, Tage ohne Termine mit „keine Termine“
 - Die letzte Antwort wird gespeichert: Beim Start erscheinen sofort die bekannten Termine, ohne Netz bleibt der letzte
   Stand mit Uhrzeit sichtbar. Neu geladen wird beim Start, mit ↻ und beim Zurückkehren in die App (wenn älter als 15 Minuten).
+
+**Mehrere Geräte:** Der Schlüssel wird pro Gerät erzeugt, das Skript kennt aber nur einen. Auf dem bereits verbundenen
+Gerät in der Einrichtung „Verbindungsadresse kopieren“ wählen (Adresse mit `?key=…`) und sie auf dem neuen Gerät
+in das Adressfeld einfügen – die App übernimmt den Schlüssel. Das Skript in Google **nicht** erneut einfügen,
+sonst funktioniert das erste Gerät nicht mehr.
+
+**Wenn die Verbindung scheitert,** zeigt die Einrichtung einen Link, der das Skript direkt im Browser öffnet, und
+erklärt die möglichen Antworten (Termine → Blocker im Browser; „Falscher Schlüssel“ → Verbindungsadresse übernehmen;
+Anmelde- oder Fehlerseite → Bereitstellung prüfen). Kontogebundene Adressen (`/u/0/`) korrigiert die App selbst,
+Test-Adressen (`/dev`) lehnt sie ab.
 
 **Sicherheit:** Wer Adresse und Schlüssel kennt, kann die Termine der nächsten Tage abrufen. Beides liegt nur im
 Browser. Mit „Neuen Schlüssel erzeugen“ wird der alte ungültig; danach das Skript neu einfügen und unter

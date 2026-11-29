@@ -114,4 +114,38 @@ Test.szenario(async ({ pruefe, log, bis, knopf, gehe }) => {
   pruefe(!Test.lies("kalender").url && Test.lies("kalender").schluessel === schluessel, "Verbindung entfernt, Schlüssel bleibt");
   await gehe("");
   pruefe(/Noch nicht eingerichtet/.test(inhalt.textContent), "Feed zeigt wieder „Noch nicht eingerichtet“");
+
+  // ---- Zweites Gerät: Verbindungsadresse mit Schlüssel einfügen ----
+  await gehe("#modul/kalender");
+  const m2 = $("modul-inhalt");
+  const status = () => m2.querySelector(".status-einrichtung").textContent;
+  m2.querySelector(".url").value = "https://script.google.com/macros/s/TEST123/dev";
+  m2.querySelector(".verbinden").requestSubmit();
+  pruefe(/Test-Adresse/.test(status()) && !Test.lies("kalender").url, "Test-Adresse (/dev) wird mit Erklärung abgelehnt");
+
+  const fremderSchluessel = "0123456789abcdef0123456789abcdef0123";
+  m2.querySelector(".url").value = "https://script.google.com/macros/u/0/s/TEST123/exec?key=" + fremderSchluessel;
+  m2.querySelector(".verbinden").requestSubmit();
+  pruefe(await bis(() => /Verbunden/.test(status()), 3000) && /Schlüssel vom anderen Gerät übernommen/.test(status()), "Verbindungsadresse eines anderen Geräts: " + status());
+  const gespeichert = Test.lies("kalender");
+  pruefe(gespeichert.url === URL_SKRIPT && gespeichert.schluessel === fremderSchluessel, "Kontogebundenes /u/0/ entfernt, Schlüssel übernommen");
+  pruefe(new URL(k.aufrufe.at(-1)).searchParams.get("key") === fremderSchluessel, "Abruf nutzt den übernommenen Schlüssel");
+  pruefe(m2.querySelector("textarea.skript").value.includes(fremderSchluessel), "Angezeigtes Skript enthält den übernommenen Schlüssel");
+
+  m2.querySelector("details.einrichtung").open = true;
+  pruefe(!m2.querySelector(".geraet").hidden, "„Weiteres Gerät verbinden“ sichtbar, wenn verbunden");
+  knopf(m2, /Verbindungsadresse kopieren/).click();
+  pruefe(await bis(() => /Kopiert|Abschreiben/.test(m2.querySelector(".status-geraet").textContent), 2000), "Verbindungsadresse kopieren: " + m2.querySelector(".status-geraet").textContent.slice(0, 60));
+
+  // ---- Diagnose bei Fehler ----
+  k.modus = "fehler";
+  knopf(m2, /Aktualisieren/).click();
+  pruefe(await bis(() => !m2.querySelector(".diagnose").hidden, 3000), "Bei Fehler erscheint die Diagnose");
+  const diagLink = new URL(m2.querySelector(".diagnose a").href);
+  pruefe(diagLink.origin + diagLink.pathname === URL_SKRIPT && diagLink.searchParams.get("key") === fremderSchluessel && diagLink.searchParams.get("tage") === "1",
+    "Diagnose-Link öffnet das Skript mit Schlüssel");
+  pruefe(/anderen Schlüssel als das Skript/.test(m2.querySelector(".status").textContent), "„Falscher Schlüssel“ erklärt die Ursache");
+  k.modus = "ok";
+  knopf(m2, /Aktualisieren/).click();
+  pruefe(await bis(() => m2.querySelector(".diagnose").hidden, 3000), "Nach Erfolg verschwindet die Diagnose");
 });

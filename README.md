@@ -48,6 +48,7 @@ Jedes Gerät und jeder Browser hat einen eigenen Stand. Browserdaten löschen se
 | `oepnv_strecken`   | ÖPNV-Modul: `{ strecken: [{ name, abschnitte: [[linie, von, nach], …] }], favorit }` |
 | `aufgaben`         | Wiederkehrende Aufgaben: `{ aufgaben: [{ id, titel, intervall, angelegtAm, erledigtAm }] }` (Datum als `JJJJ-MM-TT`) |
 | `todos`            | Einmalige To-dos: `{ todos: [{ id, titel, angelegtAm, erledigtAm }] }` (Zeitstempel als ISO-Text) |
+| `kalender`         | Kalender: `{ url, schluessel, cache: { abgerufen, termine } }` – Adresse des Apps-Scripts, Zugriffsschlüssel, letzter Abruf |
 
 ## Aufbau
 
@@ -59,10 +60,12 @@ icon-192.png, icon-512.png
 css/app.css            Layout von Feed, Karten, Navigation und Dialog
 css/oepnv.css          Styles des ÖPNV-Moduls (alles unter .m-oepnv)
 css/checkliste.css     gemeinsame Styles der Listen-Module (Klasse .checkliste)
+css/kalender.css       Styles des Kalender-Moduls (alles unter .m-kalender)
 js/app.js              Kern: Modul-Registry, Feed, Auswahldialog, Navigation, Ziehen
 js/module/oepnv.js     Modul ÖPNV-Störungen
 js/module/aufgaben.js  Modul Wiederkehrende Aufgaben
 js/module/todos.js     Modul Einmalige To-dos
+js/module/kalender.js  Modul Kalender (enthält auch den Text des Google-Apps-Scripts)
 tests/                 Browser-Tests (siehe „Tests“), werden für den Betrieb nicht gebraucht
 ```
 
@@ -83,7 +86,7 @@ veralteten Meldungen erscheinen.
    damit sie nicht in andere Module wirken.
 3. In `index.html` die Zeilen `<script src="js/module/<name>.js">` (nach `js/app.js`) und ggf.
    `<link rel="stylesheet" href="css/<name>.css">` ergänzen.
-4. In `sw.js` die neuen Dateien in `DATEIEN` eintragen und `CACHE` hochzählen (z. B. `tagesplaner-v5` → `v6`),
+4. In `sw.js` die neuen Dateien in `DATEIEN` eintragen und `CACHE` hochzählen (z. B. `tagesplaner-v6` → `v7`),
    sonst sehen installierte Apps die Änderung erst verzögert.
 
 ### Schnittstelle
@@ -194,6 +197,41 @@ nur bleibt ein abgehaktes To-do erledigt.
 
 Beide Listen-Module teilen sich die Styles in `css/checkliste.css`.
 
+### Kalender (`kalender`)
+
+Zeigt Termine aus dem Google Kalender: im Feed die von heute, in der Modulansicht die nächsten 7 Tage.
+
+**Warum ein Apps-Script?** Eine Webseite ohne eigenen Server darf den Google Kalender nicht direkt lesen.
+Deshalb legt man einmalig ein kleines [Google Apps Script](https://script.google.com) im eigenen Konto an. Es läuft
+bei Google unter deinem Konto, liest die Kalender und gibt nur Titel, Zeit, Ort, Kalendername und -farbe der
+Termine im Zeitraum zurück. Die App fragt es über eine Web-App-Adresse mit einem Zugriffsschlüssel ab.
+
+**Einrichtung** (Anleitung und Skript stehen auch in der Modulansicht unter „Einrichtung“):
+
+1. Modul „Kalender“ öffnen. Die App erzeugt einen zufälligen Schlüssel und zeigt das fertige Skript an.
+2. [script.google.com](https://script.google.com/home/projects/create) → neues Projekt → Inhalt von `Code.gs`
+   durch das Skript ersetzen („Skript kopieren“) und speichern.
+3. „Bereitstellen“ → „Neue Bereitstellung“ → Typ „Web-App“, Ausführen als **Ich**, Zugriff **Jeder** →
+   „Bereitstellen“ und Zugriff auf den Kalender erlauben. Die Warnung „App nicht überprüft“ erscheint, weil
+   es dein eigenes, nicht veröffentlichtes Skript ist: „Erweitert“ → „… öffnen“.
+4. Die Web-App-URL (endet auf `/exec`) in der Modulansicht einfügen → „Speichern und testen“.
+
+**Was angezeigt wird:**
+
+- alle Kalender des Kontos, die in Google angezeigt werden (Häkchen in der Kalenderliste gesetzt, nicht ausgeblendet);
+  **Feiertage und Wochennummern („Kalenderwoche …“) nie**, auch wenn sie angehakt sind; abgelehnte Termine werden
+  ausgelassen. Welche Kalender angezeigt werden, steuerst du also direkt über die Häkchen in Google Kalender.
+- Feed: Termine von heute, ganztägige zuerst, dann nach Uhrzeit; vergangene Termine ausgegraut; höchstens 5 sichtbar,
+  der Rest scrollt. Termine über Mitternacht erscheinen als „bis 01:00“ bzw. „ab 22:00“.
+- Modulansicht: heute bis in 6 Tagen, Tage ohne Termine mit „keine Termine“
+- Die letzte Antwort wird gespeichert: Beim Start erscheinen sofort die bekannten Termine, ohne Netz bleibt der letzte
+  Stand mit Uhrzeit sichtbar. Neu geladen wird beim Start, mit ↻ und beim Zurückkehren in die App (wenn älter als 15 Minuten).
+
+**Sicherheit:** Wer Adresse und Schlüssel kennt, kann die Termine der nächsten Tage abrufen. Beides liegt nur im
+Browser. Mit „Neuen Schlüssel erzeugen“ wird der alte ungültig; danach das Skript neu einfügen und unter
+„Bereitstellungen verwalten“ eine neue Version bereitstellen. Auch jede andere Änderung am Skript braucht eine neue
+Version, sonst läuft bei Google weiter die alte.
+
 ## Tests
 
 Browser-Tests ohne zusätzliche Installation; nötig sind nur Python 3 und Edge oder Chrome. Im Projektordner:
@@ -218,6 +256,7 @@ localStorage, Rückfragen (`confirm`) werden automatisch bestätigt.
 | `ziehen`   | Reihenfolge per Ziehgriff und Pfeiltasten, Speichern der Reihenfolge                    |
 | `aufgaben` | Intervalllogik, Feed-Karte (3 sichtbar), Anlegen, Bearbeiten, Zurücksetzen, Löschen     |
 | `todos`    | Feed-Karte (3 sichtbar), nur 5 erledigte, Zurücksetzen, Anlegen, Bearbeiten, Löschen   |
+| `kalender` | Einrichtung, Apps-Script-Text, Tageszuordnung, Feed (nur heute), Fehlerfälle – mit nachgebautem Skript |
 | `oepnv`    | echte BVG-Abfragen, kompakte Feed-Karte, „+ Feed“ / „✓ Feed“ (braucht Internet)         |
 
 **Neues Szenario:** Datei `tests/szenarien/<name>.js` anlegen; sie wird automatisch gefunden.

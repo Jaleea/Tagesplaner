@@ -14,7 +14,7 @@ Test.szenario(async ({ pruefe, log, sichtbar, knopf, gehe }) => {
   pruefe($("auswahl").open, "Auswahldialog öffnet sich");
   pruefe($("auswahl-zurueck").hidden, "Schritt 1 ohne Zurück-Knopf");
   log("Module im Dialog:", optionen().map((b) => b.querySelector("strong").textContent).join(", "));
-  pruefe(knopf($("auswahl-liste"), /ÖPNV/) && knopf($("auswahl-liste"), /Wiederkehrende/) && knopf($("auswahl-liste"), /Einmalige/), "Dialog bietet alle drei Module an");
+  pruefe(knopf($("auswahl-liste"), /ÖPNV/) && knopf($("auswahl-liste"), /Wiederkehrende/) && knopf($("auswahl-liste"), /Einmalige/) && knopf($("auswahl-liste"), /Kalender/), "Dialog bietet alle vier Module an");
 
   // Schritt 2 ÖPNV ohne Strecken
   knopf($("auswahl-liste"), /ÖPNV/).click();
@@ -32,7 +32,7 @@ Test.szenario(async ({ pruefe, log, sichtbar, knopf, gehe }) => {
   // Modulübersicht
   await gehe("#module");
   const module = [...$("modulseite").querySelectorAll("button")].map((b) => b.querySelector("strong").textContent);
-  pruefe(sichtbar("sicht-module") && module.join() === "ÖPNV-Störungen,Wiederkehrende Aufgaben,Einmalige To-dos", "Modulübersicht: " + module.join(", "));
+  pruefe(sichtbar("sicht-module") && module.join() === "ÖPNV-Störungen,Wiederkehrende Aufgaben,Einmalige To-dos,Kalender", "Modulübersicht: " + module.join(", "));
   await gehe("#modul/gibtsnicht");
   pruefe(sichtbar("sicht-module"), "Unbekanntes Modul in der Adresse führt zur Übersicht");
 

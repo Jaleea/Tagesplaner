@@ -10,7 +10,8 @@ Die App kommt ohne Build-Schritt, Framework oder Server-Logik aus: reines HTML, 
 - **Feed (Startseite)**
   - zeigt pro Karte nur die wichtigste Information
   - „+ Element hinzufügen“: erst Modul wählen, dann was angezeigt werden soll (bei ÖPNV: eine gespeicherte Strecke)
-  - Karten aktualisieren (↻), verschieben (↑ ↓) und entfernen (✕)
+  - Karten verschieben (Ziehgriff ⠿ links im Kartenkopf; per Tastatur: Griff fokussieren + Pfeiltasten),
+    aktualisieren (↻) und entfernen (✕)
   - Reihenfolge und Einstellungen bleiben beim nächsten Start erhalten
 - **Module** (Menüpunkt oben rechts)
   - Übersicht aller vorhandenen Module
@@ -34,7 +35,7 @@ Offline-Modus und die Installation, weil Service Worker nur über `https://` ode
 ### Veröffentlichen
 
 Den Ordner auf einen beliebigen statischen Webspace mit HTTPS legen (z. B. GitHub Pages).
-Es werden alle Dateien außer `README.md` und `.git` benötigt.
+Es werden alle Dateien außer `README.md`, `tests/` und `.git` benötigt.
 
 ## Daten
 
@@ -45,6 +46,7 @@ Jedes Gerät und jeder Browser hat einen eigenen Stand. Browserdaten löschen se
 | ------------------ | ----------------------------------------------------------------------------- |
 | `tagesplaner_feed` | Karten im Feed: `[{ id, modul, einstellungen }]` in Anzeigereihenfolge        |
 | `oepnv_strecken`   | ÖPNV-Modul: `{ strecken: [{ name, abschnitte: [[linie, von, nach], …] }], favorit }` |
+| `aufgaben`         | Wiederkehrende Aufgaben: `{ aufgaben: [{ id, titel, intervall, angelegtAm, erledigtAm }] }` (Datum als `JJJJ-MM-TT`) |
 
 ## Aufbau
 
@@ -55,8 +57,11 @@ sw.js                  Service Worker: Offline-Cache der App-Dateien
 icon-192.png, icon-512.png
 css/app.css            Layout von Feed, Karten, Navigation und Dialog
 css/oepnv.css          Styles des ÖPNV-Moduls (alles unter .m-oepnv)
-js/app.js              Kern: Modul-Registry, Feed, Auswahldialog, Navigation
+css/aufgaben.css       Styles des Moduls Wiederkehrende Aufgaben (alles unter .m-aufgaben)
+js/app.js              Kern: Modul-Registry, Feed, Auswahldialog, Navigation, Ziehen
 js/module/oepnv.js     Modul ÖPNV-Störungen
+js/module/aufgaben.js  Modul Wiederkehrende Aufgaben
+tests/                 Browser-Tests (siehe „Tests“), werden für den Betrieb nicht gebraucht
 ```
 
 **Navigation** läuft über den Hash-Teil der Adresse, dadurch funktionieren Zurück-Taste und Lesezeichen:
@@ -76,7 +81,7 @@ veralteten Meldungen erscheinen.
    damit sie nicht in andere Module wirken.
 3. In `index.html` die Zeilen `<script src="js/module/<name>.js">` (nach `js/app.js`) und ggf.
    `<link rel="stylesheet" href="css/<name>.css">` ergänzen.
-4. In `sw.js` die neuen Dateien in `DATEIEN` eintragen und `CACHE` hochzählen (`tagesplaner-v2` → `v3`),
+4. In `sw.js` die neuen Dateien in `DATEIEN` eintragen und `CACHE` hochzählen (z. B. `tagesplaner-v4` → `v5`),
    sonst sehen installierte Apps die Änderung erst verzögert.
 
 ### Schnittstelle
@@ -156,8 +161,63 @@ Einstellungen oben in `js/module/oepnv.js`:
 | `AUTO_PRUEFEN`     | `true`   | Favorit beim Öffnen der Modulansicht direkt prüfen                |
 | `STOER_WORTE`      | Regex    | Wörter, bei denen eine Meldung immer als relevant gilt            |
 
+### Wiederkehrende Aufgaben (`aufgaben`)
+
+To-dos, die nach einer festen Zahl von Tagen wieder offen sind, z. B. „Bad putzen, alle 7 Tage“.
+
+- Das **Intervall zählt ab dem Tag des Abhakens** (Kalendertage, nicht Stunden), nicht nach festem Rhythmus:
+  abgehakt am Montag mit 7 Tagen → ab dem folgenden Montag wieder offen, egal zu welcher Uhrzeit.
+- **Modulansicht:** Aufgaben anlegen, bearbeiten (✎: Titel und Intervall), löschen (🗑) und abhaken.
+  - „Offen“: am längsten fällige zuerst, mit Hinweis „seit X Tagen fällig“. Nie erledigte Aufgaben gelten ab dem Tag
+    des Anlegens als fällig.
+  - „Erledigt“: mit verbleibenden Tagen bis zum Zurücksetzen. ↺ oder Haken entfernen macht die Aufgabe sofort wieder offen.
+  - Ein geändertes Intervall gilt sofort, gerechnet ab dem letzten Abhaken.
+- **Feed-Karte:** nur die offenen Aufgaben zum Abhaken; höchstens 3 gleichzeitig sichtbar, der Rest scrollt.
+  Im Kartenkopf steht die Anzahl offener Aufgaben.
+- Die Anzeige aktualisiert sich bei jeder Änderung, beim Zurückkehren in die App und um Mitternacht.
+
+## Tests
+
+Browser-Tests ohne zusätzliche Installation; nötig sind nur Python 3 und Edge oder Chrome. Im Projektordner:
+
+```sh
+python tests/run.py                 # alle Szenarien
+python tests/run.py aufgaben ziehen # nur bestimmte
+python tests/run.py --ohne-netz     # ohne Szenarien, die das Internet brauchen (oepnv)
+python tests/run.py --browser PFAD  # bestimmten Browser verwenden
+```
+
+Exit-Code `0` = alles bestanden, `1` = Fehler, `2` = Test konnte nicht starten.
+
+So funktioniert es: `tests/run.py` startet einen lokalen Server und je Szenario einen Browser ohne Fenster mit
+frischem Profil. Der Server liefert die echte `index.html` aus und fügt nur für den Test `tests/hilfe.js` und das
+Szenario-Skript vor `js/app.js` ein; die App-Dateien selbst bleiben unverändert. Jedes Szenario startet mit leerem
+localStorage, Rückfragen (`confirm`) werden automatisch bestätigt.
+
+| Szenario   | Prüft                                                                                   |
+| ---------- | --------------------------------------------------------------------------------------- |
+| `feed`     | leerer Start, Navigation, Auswahldialog, Modulübersicht, unbekannte Module              |
+| `ziehen`   | Reihenfolge per Ziehgriff und Pfeiltasten, Speichern der Reihenfolge                    |
+| `aufgaben` | Intervalllogik, Feed-Karte (3 sichtbar), Anlegen, Bearbeiten, Zurücksetzen, Löschen     |
+| `oepnv`    | echte BVG-Abfragen, kompakte Feed-Karte, „+ Feed“ / „✓ Feed“ (braucht Internet)         |
+
+**Neues Szenario:** Datei `tests/szenarien/<name>.js` anlegen; sie wird automatisch gefunden.
+
+```js
+Test.setze("aufgaben", { aufgaben: [] });          // optional: Speicher vorbelegen (läuft vor dem App-Start)
+
+Test.szenario(async ({ pruefe, log, warte, bis, knopf, gehe }) => {
+  document.getElementById("hinzufuegen").click();
+  pruefe(document.getElementById("auswahl").open, "Dialog öffnet sich");
+});
+```
+
+Hilfsfunktionen (`tests/hilfe.js`): `pruefe(bedingung, text)`, `log(...)`, `warte(ms)`, `bis(bedingung, ms)`,
+`datum(tageZurueck)`, `setze(key, wert)`, `lies(key)`, `sichtbar(id)`, `knopf(root, regex)`, `text(element)`, `gehe(hash)`.
+JavaScript-Fehler der Seite zählen automatisch als Fehlschlag.
+
 ## Bekannte Grenzen
 
 - Keine Synchronisierung zwischen Geräten (siehe „Daten“).
 - Die ÖPNV-Erkennung ist eine Heuristik. Sie hängt von der Qualität der API-Daten ab und erkennt nicht jede Störung.
-- Keine automatischen Tests im Projekt; geplant, sobald ein zweites Modul dazukommt.
+- Einmalige (nicht wiederkehrende) Aufgaben gibt es noch nicht.

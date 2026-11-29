@@ -27,7 +27,13 @@ button { cursor: pointer; }
 .karte-tools { display: flex; gap: .2rem; }
 .karte-tools button { padding: .25rem .5rem; background: none; border: 1px solid transparent; border-radius: .3rem; }
 .karte-tools button:hover { border-color: var(--rand); }
-.karte:first-child .hoch, .karte:last-child .runter { visibility: hidden; }
+/* Ziehgriff links im Kartenkopf */
+.karte-kopf .griff { padding: .2rem .35rem; margin-left: -.5rem; background: none; border: 1px solid transparent; border-radius: .3rem;
+  font-size: 1.15rem; line-height: 1; opacity: .55; cursor: grab; touch-action: none; }
+.karte-kopf .griff:hover, .karte-kopf .griff:focus-visible { opacity: 1; border-color: var(--rand); }
+.karte { background: Canvas; }
+.karte.zieht { position: relative; z-index: 2; box-shadow: 0 8px 24px #0005; }
+body.ziehen, body.ziehen * { cursor: grabbing !important; user-select: none; }
 .karte-inhalt { padding: .6rem .9rem; }
 .fehler { color: #c62828; }
 

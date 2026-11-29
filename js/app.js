@@ -79,6 +79,52 @@ const Tagesplaner = (() => {
     schreibeFeed(ids.map((id) => nachId.get(id)).filter(Boolean));
   }
 
+  // ---- Verschieben per Ziehgriff (Maus und Touch über Pointer-Events) ----
+  // Die Karte folgt dem Zeiger; sobald sie die Mitte einer Nachbarkarte überquert, tauscht sie im DOM den Platz.
+  function starteZiehen(e, karte) {
+    if (e.button !== 0) return;
+    e.preventDefault();
+    const griff = e.currentTarget;
+    try { griff.setPointerCapture(e.pointerId); } catch { /* ältere Browser: Ereignisse kommen dann nur über dem Griff an */ }
+    const anker = e.clientY - karte.getBoundingClientRect().top; // Abstand Zeiger <-> Kartenoberkante
+    const mitte = (k) => { const r = k.getBoundingClientRect(); return r.top + r.height / 2; };
+    karte.classList.add("zieht");
+    document.body.classList.add("ziehen");
+
+    const bewege = (ev) => {
+      const y = ev.clientY;
+      while (karte.nextElementSibling && y > mitte(karte.nextElementSibling)) karte.nextElementSibling.after(karte);
+      while (karte.previousElementSibling && y < mitte(karte.previousElementSibling)) karte.previousElementSibling.before(karte);
+      karte.style.transform = "";
+      karte.style.transform = "translateY(" + (y - anker - karte.getBoundingClientRect().top) + "px)";
+      // am Bildschirmrand mitscrollen
+      if (y < 60) window.scrollBy(0, -12);
+      else if (y > window.innerHeight - 60) window.scrollBy(0, 12);
+    };
+    const ende = () => {
+      griff.removeEventListener("pointermove", bewege);
+      griff.removeEventListener("pointerup", ende);
+      griff.removeEventListener("pointercancel", ende);
+      karte.style.transform = "";
+      karte.classList.remove("zieht");
+      document.body.classList.remove("ziehen");
+      speichereReihenfolge();
+    };
+    griff.addEventListener("pointermove", bewege);
+    griff.addEventListener("pointerup", ende);
+    griff.addEventListener("pointercancel", ende);
+  }
+
+  // Tastatur: Griff fokussieren, dann Pfeil hoch/runter
+  function zieheMitTasten(e, karte) {
+    if (e.key === "ArrowUp" && karte.previousElementSibling) karte.previousElementSibling.before(karte);
+    else if (e.key === "ArrowDown" && karte.nextElementSibling) karte.nextElementSibling.after(karte);
+    else return;
+    e.preventDefault();
+    e.currentTarget.focus();
+    speichereReihenfolge();
+  }
+
   // ================= Feed-Karten =================
 
   function baueKarte(eintrag) {
@@ -95,15 +141,17 @@ const Tagesplaner = (() => {
     const tools = el("div", undefined, "karte-tools");
     tools.append(
       neuLaden,
-      knopf("↑", "Nach oben", () => { karte.previousElementSibling?.before(karte); speichereReihenfolge(); }, "hoch"),
-      knopf("↓", "Nach unten", () => { karte.nextElementSibling?.after(karte); speichereReihenfolge(); }, "runter"),
       knopf("✕", "Aus dem Feed entfernen", () => {
         if (confirm("Dieses Element aus dem Feed entfernen?")) feed.entfernen(eintrag.id);
       }),
     );
 
+    const griff = knopf("⠿", "Ziehen zum Verschieben (oder Pfeiltasten)", null, "griff");
+    griff.addEventListener("pointerdown", (e) => starteZiehen(e, karte));
+    griff.addEventListener("keydown", (e) => zieheMitTasten(e, karte));
+
     const kopf = el("header", undefined, "karte-kopf");
-    kopf.append(titel, tools);
+    kopf.append(griff, titel, tools);
     const inhalt = el("div", undefined, "karte-inhalt");
     karte.append(kopf, inhalt);
 

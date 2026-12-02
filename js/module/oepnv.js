@@ -10,18 +10,46 @@
   // Meldungen mit diesen Wörtern werden auch angezeigt, wenn ihr Typ nicht "Warnung/Status" ist
   const STOER_WORTE = /ersatz|sperr|bauarbeit|ausfall|ausfäll|störung|unterbrech|umleit|verkürz|eingeschränkt|replacement|disruption|closed|construction/i;
 
-  const BASE = "https://v6.bvg.transport.rest";
+  const BASES = [
+  "https://v6.vbb.transport.rest",
+  "https://v6.bvg.transport.rest",
+];
+let bevorzugt = 0;
+const TIMEOUT_MS = 8000;
   const SPEICHER_KEY = "oepnv_strecken";       // gespeicherte Strecken (Modulansicht und Feed-Karten)
   const SPEICHER_EVENT = "oepnv-strecken-geaendert";
   const cache = new Map();
 
   // ================= Abfrage der Schnittstelle (ohne Oberfläche) =================
 
-  async function getJson(pfad, params) {
-    const antwort = await fetch(BASE + pfad + "?" + new URLSearchParams(params));
-    if (!antwort.ok) throw new Error("HTTP " + antwort.status);
-    return antwort.json();
+  async function getJson(pfad, params = {}) {
+  const query = "?" + new URLSearchParams(params);
+  let letzterFehler;
+
+  for (let i = 0; i < BASES.length; i++) {
+    const idx = (bevorzugt + i) % BASES.length;
+    const ctrl = new AbortController();
+    const timer = setTimeout(() => ctrl.abort(), TIMEOUT_MS);
+    try {
+      const antwort = await fetch(BASES[idx] + pfad + query, { signal: ctrl.signal });
+      if (antwort.ok) {
+        bevorzugt = idx;
+        return await antwort.json();
+      }
+      letzterFehler = new Error("HTTP " + antwort.status);
+      // 4xx (außer 429) = Anfrage selbst falsch → andere Instanz hilft nicht
+      if (antwort.status < 500 && antwort.status !== 429) throw letzterFehler;
+    } catch (err) {
+      if (err === letzterFehler) throw err;
+      letzterFehler = err.name === "AbortError"
+        ? new Error("Zeitüberschreitung")
+        : err; // z.B. "Failed to fetch" bei 503 ohne CORS-Header
+    } finally {
+      clearTimeout(timer);
+    }
   }
+  throw new Error("ÖPNV-Dienst gerade nicht erreichbar (" + letzterFehler.message + ")");
+}
 
   async function haltestelle(text) {
     const key = text.toLowerCase();

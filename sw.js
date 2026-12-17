@@ -1,6 +1,6 @@
 // Bei jeder Änderung an den App-Dateien die Versionsnummer erhöhen (v1 -> v2 …),
 // dann wird der alte Cache beim nächsten Start gelöscht.
-const CACHE = "tagesplaner-v7";
+const CACHE = "tagesplaner-v8";
 const DATEIEN = [
   "./", "./index.html", "./manifest.webmanifest", "./icon-192.png", "./icon-512.png",
   "./css/app.css", "./js/app.js",
@@ -8,6 +8,7 @@ const DATEIEN = [
   "./css/oepnv.css", "./js/module/oepnv.js",
   "./css/checkliste.css", "./js/module/aufgaben.js", "./js/module/todos.js",
   "./css/kalender.css", "./js/module/kalender.js",
+  "./css/kuehlschrank.css", "./js/module/kuehlschrank.js",
 ];
 
 self.addEventListener("install", (e) => {

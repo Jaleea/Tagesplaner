@@ -1,0 +1,28 @@
+/* Modul Kühlschrank – ergänzt css/checkliste.css, alle Regeln unter .m-kuehlschrank */
+.m-kuehlschrank { --gelb: #a87400; --rot: #c62828; }
+@media (prefers-color-scheme: dark) { .m-kuehlschrank { --gelb: #f2c94c; --rot: #ff6b6b; } }
+
+/* Schriftfarbe nach Haltbarkeit (nur offene Einträge) */
+.m-kuehlschrank li.gelb .titel, .m-kuehlschrank li.gelb .rest { color: var(--gelb); }
+.m-kuehlschrank li.rot .titel, .m-kuehlschrank li.rot .rest { color: var(--rot); font-weight: 600; }
+.m-kuehlschrank li.gelb .info, .m-kuehlschrank li.rot .info { opacity: 1; }
+
+/* kleine Portions-Marke */
+.m-kuehlschrank .portion { display: inline-block; font-size: .72rem; line-height: 1.4; padding: 0 .4rem;
+  border: 1px solid #8886; border-radius: 1rem; opacity: .85; white-space: nowrap; }
+
+/* Feed: Portion und Restzeit rechts, klein */
+.m-kuehlschrank .meta { display: flex; align-items: center; gap: .4rem; flex: none; margin-left: auto; font-size: .8rem; white-space: nowrap; }
+.m-kuehlschrank.kompakt .rest { opacity: .8; }
+.m-kuehlschrank.kompakt li.gelb .rest, .m-kuehlschrank.kompakt li.rot .rest { opacity: 1; }
+
+/* Formular: Portion als Auswahlknöpfe */
+.m-kuehlschrank .portion-feld { display: flex; align-items: center; gap: .4rem; white-space: nowrap; }
+.m-kuehlschrank .portionen { display: inline-flex; gap: .25rem; }
+.m-kuehlschrank .portionen label { cursor: pointer; }
+.m-kuehlschrank .portionen input { position: absolute; opacity: 0; width: 1px; height: 1px; }
+.m-kuehlschrank .portionen span { display: inline-block; padding: .3rem .6rem; border: 1px solid #8886; border-radius: 1rem; font-size: .9rem; }
+.m-kuehlschrank .portionen input:checked + span { background: #0b3d91; border-color: #0b3d91; color: #fff; }
+.m-kuehlschrank .portionen input:focus-visible + span { outline: 2px solid #0b3d91; outline-offset: 2px; }
+.m-kuehlschrank .tage { width: 4.5rem; }
+.m-kuehlschrank .hinweis { font-size: .85rem; opacity: .7; margin-top: 1rem; }

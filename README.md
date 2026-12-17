@@ -49,6 +49,7 @@ Jedes Gerät und jeder Browser hat einen eigenen Stand. Browserdaten löschen se
 | `aufgaben`         | Wiederkehrende Aufgaben: `{ aufgaben: [{ id, titel, intervall, angelegtAm, erledigtAm }] }` (Datum als `JJJJ-MM-TT`) |
 | `todos`            | Einmalige To-dos: `{ todos: [{ id, titel, angelegtAm, erledigtAm }] }` (Zeitstempel als ISO-Text) |
 | `kalender`         | Kalender: `{ url, schluessel, cache: { abgerufen, termine } }` – Adresse des Apps-Scripts, Zugriffsschlüssel, letzter Abruf |
+| `kuehlschrank`     | Kühlschrank: `{ eintraege: [{ id, titel, tage, portion, eingetragenAm, erledigtAm }] }` (`portion`: `kind`, `mittel`, `gross`; Zeitpunkte als ISO-Text) |
 
 ## Aufbau
 
@@ -61,11 +62,13 @@ css/app.css            Layout von Feed, Karten, Navigation und Dialog
 css/oepnv.css          Styles des ÖPNV-Moduls (alles unter .m-oepnv)
 css/checkliste.css     gemeinsame Styles der Listen-Module (Klasse .checkliste)
 css/kalender.css       Styles des Kalender-Moduls (alles unter .m-kalender)
+css/kuehlschrank.css   Styles des Kühlschrank-Moduls (ergänzt checkliste.css, unter .m-kuehlschrank)
 js/app.js              Kern: Modul-Registry, Feed, Auswahldialog, Navigation, Ziehen
 js/module/oepnv.js     Modul ÖPNV-Störungen
 js/module/aufgaben.js  Modul Wiederkehrende Aufgaben
 js/module/todos.js     Modul Einmalige To-dos
 js/module/kalender.js  Modul Kalender (enthält auch den Text des Google-Apps-Scripts)
+js/module/kuehlschrank.js  Modul Kühlschrank
 tests/                 Browser-Tests (siehe „Tests“), werden für den Betrieb nicht gebraucht
 ```
 
@@ -86,7 +89,7 @@ veralteten Meldungen erscheinen.
    damit sie nicht in andere Module wirken.
 3. In `index.html` die Zeilen `<script src="js/module/<name>.js">` (nach `js/app.js`) und ggf.
    `<link rel="stylesheet" href="css/<name>.css">` ergänzen.
-4. In `sw.js` die neuen Dateien in `DATEIEN` eintragen und `CACHE` hochzählen (z. B. `tagesplaner-v7` → `v8`),
+4. In `sw.js` die neuen Dateien in `DATEIEN` eintragen und `CACHE` hochzählen (z. B. `tagesplaner-v8` → `v9`),
    sonst sehen installierte Apps die Änderung erst verzögert.
 
 ### Schnittstelle
@@ -242,6 +245,25 @@ Browser. Mit „Neuen Schlüssel erzeugen“ wird der alte ungültig; danach das
 „Bereitstellungen verwalten“ eine neue Version bereitstellen. Auch jede andere Änderung am Skript braucht eine neue
 Version, sonst läuft bei Google weiter die alte.
 
+### Kühlschrank (`kuehlschrank`)
+
+Überblick, welche Lebensmittel im Kühlschrank sind und bis wann sie gegessen werden müssen.
+
+- **Eintragen:** Was ist es, „verdorben in Y Tagen“ (Standard 2, halbe Tage möglich) und Portion
+  (Kind, mittelgroß, groß; Standard mittelgroß).
+- **Fälligkeit** = Zeitpunkt des Eintragens + Y × 24 Stunden, auf die Stunde genau. Sortiert wird nach Fälligkeit,
+  das als Nächstes fällige zuerst.
+- **Farben** (Schrift): **gelb**, sobald mehr als die Hälfte der Zeit vorbei ist, **rot** ab Ablauf.
+  Beispiel 3 Tage: gelb nach 36 Stunden, rot nach 72 Stunden. Die Farben aktualisieren sich jede Minute.
+- Offene Einträge bleiben bestehen, auch abgelaufene, bis sie abgehakt oder gelöscht (🗑) werden.
+- **Abhaken** = entnommen. Wie bei den einmaligen To-dos werden nur die letzten 5 abgehakten aufbewahrt
+  (ältere werden gelöscht); ↺ holt einen Eintrag mit seiner ursprünglichen Eintragszeit zurück.
+- **Bearbeiten** (✎): Titel, Haltbarkeit und Portion; die Eintragszeit bleibt, Farbe und Reihenfolge werden neu berechnet.
+- **Feed-Karte:** offene Einträge nach Fälligkeit, höchstens 3 sichtbar (Rest scrollt), mit kleiner Portions-Marke
+  und Restzeit („noch 1 Tag 7 Std“, „seit 6 Std abgelaufen“). Im Kartenkopf: Anzahl und wie viele abgelaufen sind.
+- **Modulansicht:** alle offenen Einträge mit Portion, Restzeit, Eintragszeit und Haltbarkeit, darunter die
+  zuletzt entnommenen.
+
 ## Tests
 
 Browser-Tests ohne zusätzliche Installation; nötig sind nur Python 3 und Edge oder Chrome. Im Projektordner:
@@ -267,6 +289,7 @@ localStorage, Rückfragen (`confirm`) werden automatisch bestätigt.
 | `aufgaben` | Intervalllogik, Feed-Karte (3 sichtbar), Anlegen, Bearbeiten, Zurücksetzen, Löschen     |
 | `todos`    | Feed-Karte (3 sichtbar), nur 5 erledigte, Zurücksetzen, Anlegen, Bearbeiten, Löschen   |
 | `kalender` | Einrichtung, Apps-Script-Text, Tageszuordnung, Feed (nur heute), Fehlerfälle – mit nachgebautem Skript |
+| `kuehlschrank` | Fälligkeit in Stunden, Gelb-/Rot-Grenzen, Portion, Sortierung, Feed (3 sichtbar), nur 5 Entnommene |
 | `oepnv`    | echte BVG-Abfragen, kompakte Feed-Karte, „+ Feed“ / „✓ Feed“ (braucht Internet)         |
 
 **Neues Szenario:** Datei `tests/szenarien/<name>.js` anlegen; sie wird automatisch gefunden.
